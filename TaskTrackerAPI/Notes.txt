@@ -1,0 +1,17 @@
+Integration Pattern for NotificationService
+==========================================
+
+For sending an email when OnTaskCompleted fires, the right choice is asynchronous
+messaging via a message broker — specifically RabbitMQ with MassTransit (or AWS SQS/SNS).
+
+Reasons:
+- Email delivery should not block the HTTP response. The caller of PUT /api/tasks/{id}/complete
+  does not need to wait for the email to be sent before receiving a 204.
+- Email can fail transiently. A broker gives you retry semantics without affecting the Task Service.
+- It decouples the two services: Task Service publishes a TaskCompletedEvent to a queue,
+  NotificationService consumes it independently.
+
+Synchronous HTTP/REST would only make sense if the business required an in-band confirmation
+that the email was delivered — which is almost never the case for notifications.
+
+Recommended stack: RabbitMQ + MassTransit for .NET, or Azure Service Bus / AWS SQS for cloud-native.
